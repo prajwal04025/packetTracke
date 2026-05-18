@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PacketPath: Power Grid Fault Management Dashboard</title>
+  <meta name="description" content="Real-time Power Grid Fault Management & Dispatch System with BFS/DFS path analysis, multi-threaded repair crew scheduling, and OS Gantt Chart simulation." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app-shell">
+
+    <!-- TOP HEADER BAR -->
+    <header id="top-header">
+      <div class="header-brand">
+        <div class="brand-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-title">PacketPath</span>
+          <span class="brand-sub">Power Grid Fault Management & Dispatch System</span>
+        </div>
+      </div>
+      <div class="header-status">
+        <div class="status-pill" id="grid-status-pill">
+          <span class="status-dot pulse-green"></span>
+          <span id="grid-status-text">GRID NOMINAL</span>
+        </div>
+        <div class="header-clock" id="sys-clock">--:--:--</div>
+        <div class="header-metric">
+          <span class="metric-label">ACTIVE FAULTS</span>
+          <span class="metric-val" id="fault-count">0</span>
+        </div>
+        <div class="header-metric">
+          <span class="metric-label">NODES</span>
+          <span class="metric-val" id="node-count">0</span>
+        </div>
+        <div class="header-metric">
+          <span class="metric-label">CREWS</span>
+          <span class="metric-val" id="crew-count">0</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- MAIN LAYOUT -->
+    <main id="main-layout">
+
+      <!-- LEFT SIDEBAR: CONTROLS -->
+      <aside id="left-sidebar">
+        <div class="sidebar-section">
+          <div class="section-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/></svg>
+            GRID TOPOLOGY
+          </div>
+          <div class="ctrl-group">
+            <label class="ctrl-label">Grid Size (Nodes)</label>
+            <input type="range" id="node-count-slider" min="10" max="30" value="20" class="slider" />
+            <span class="slider-val" id="node-count-display">20</span>
+          </div>
+          <button class="btn btn-primary" id="btn-generate-grid">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+            Auto-Generate Grid
+          </button>
+          <button class="btn btn-secondary" id="btn-clear-grid">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+            Clear Grid
+          </button>
+        </div>
+
+        <div class="sidebar-section">
+          <div class="section-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            FAULT CONFIGURATION
+          </div>
+          <div class="ctrl-group">
+            <label class="ctrl-label">Interaction Mode</label>
+            <div class="btn-group-toggle">
+              <button class="toggle-btn active" id="mode-fault" data-mode="fault">Set Fault</button>
+              <button class="toggle-btn" id="mode-depot" data-mode="depot">Set Depot</button>
+              <button class="toggle-btn" id="mode-critical" data-mode="critical">Critical</button>
+            </div>
+          </div>
+          <div class="ctrl-group">
+            <label class="ctrl-label">Selected Fault Node</label>
+            <div class="node-badge" id="fault-node-badge">None Selected</div>
+          </div>
+          <div class="ctrl-group">
+            <label class="ctrl-label">Selected Depot Node</label>
+            <div class="node-badge" id="depot-node-badge">None Selected</div>
+          </div>
+          <button class="btn btn-danger" id="btn-run-bfs">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+            Run BFS Path-Find
+          </button>
+          <button class="btn btn-warning" id="btn-run-dfs">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            Run DFS Zone Map
+          </button>
+        </div>
+
+        <div class="sidebar-section">
+          <div class="section-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+            MULTI-FAULT SIMULATION
+          </div>
+          <div class="ctrl-group">
+            <label class="ctrl-label">Time Quantum (seconds)</label>
+            <input type="range" id="time-quantum" min="1" max="5" value="2" class="slider" />
+            <span class="slider-val" id="quantum-display">2s</span>
+          </div>
+          <button class="btn btn-accent" id="btn-simulate-multi">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+            Simulate 3 Faults (RR)
+          </button>
+          <button class="btn btn-secondary" id="btn-stop-sim">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="6" width="12" height="12"/></svg>
+            Stop Simulation
+          </button>
+        </div>
+
+        <div class="sidebar-section">
+          <div class="section-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+            BENCHMARK
+          </div>
+          <div class="ctrl-group">
+            <label class="ctrl-label">Graph Scale</label>
+            <div class="btn-group-toggle">
+              <button class="toggle-btn active" id="bench-20" data-scale="20">20 Nodes</button>
+              <button class="toggle-btn" id="bench-50" data-scale="50">50 Nodes</button>
+            </div>
+          </div>
+          <button class="btn btn-benchmark" id="btn-run-benchmark">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
+            Run BFS vs Brute Force
+          </button>
+          <div id="benchmark-result" class="benchmark-card hidden">
+            <div class="bench-row"><span>BFS Time:</span><span id="bfs-time" class="bench-val green">—</span></div>
+            <div class="bench-row"><span>Brute Force:</span><span id="brute-time" class="bench-val red">—</span></div>
+            <div class="bench-row"><span>Speedup:</span><span id="speedup-val" class="bench-val amber">—</span></div>
+          </div>
+        </div>
+
+        <!-- LEGEND -->
+        <div class="sidebar-section">
+          <div class="section-title">LEGEND</div>
+          <div class="legend-items">
+            <div class="legend-item"><span class="legend-dot green"></span>Operational Node</div>
+            <div class="legend-item"><span class="legend-dot red"></span>Fault Node</div>
+            <div class="legend-item"><span class="legend-dot amber"></span>Repair Depot</div>
+            <div class="legend-item"><span class="legend-dot purple"></span>Critical Node</div>
+            <div class="legend-item"><span class="legend-line blue"></span>BFS Path (Shortest)</div>
+            <div class="legend-item"><span class="legend-line red-dashed"></span>DFS Affected Zone</div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- CENTER: GRAPH CANVAS -->
+      <section id="center-panel">
+        <div id="canvas-header">
+          <span class="panel-title">GRID TOPOLOGY VISUALIZATION</span>
+          <div class="canvas-controls">
+            <button class="icon-btn" id="btn-zoom-in" title="Zoom In">+</button>
+            <button class="icon-btn" id="btn-zoom-out" title="Zoom Out">−</button>
+            <button class="icon-btn" id="btn-reset-view" title="Reset View">⌂</button>
+          </div>
+        </div>
+        <div id="canvas-wrapper">
+          <canvas id="grid-canvas"></canvas>
+          <div id="node-tooltip" class="tooltip hidden"></div>
+        </div>
+        <div id="path-info-bar" class="info-bar hidden">
+          <div class="info-item">
+            <span class="info-label">BFS Path:</span>
+            <span id="bfs-path-display" class="info-val mono">—</span>
+          </div>
+          <div class="info-sep"></div>
+          <div class="info-item">
+            <span class="info-label">Hop Count:</span>
+            <span id="bfs-hops-display" class="info-val green">—</span>
+          </div>
+          <div class="info-sep"></div>
+          <div class="info-item">
+            <span class="info-label">DFS Zone Size:</span>
+            <span id="dfs-zone-display" class="info-val red">—</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT SIDEBAR: THREAD MONITOR -->
+      <aside id="right-sidebar">
+        <div class="section-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/></svg>
+          THREAD MONITOR
+        </div>
+        <div id="thread-list">
+          <div class="thread-card" id="thread-bfs">
+            <div class="thread-header">
+              <span class="thread-name">BFS Worker</span>
+              <span class="thread-state idle" id="bfs-state">IDLE</span>
+            </div>
+            <div class="thread-progress-bar"><div class="thread-progress" id="bfs-progress"></div></div>
+            <div class="thread-meta" id="bfs-meta">Waiting for task…</div>
+          </div>
+          <div class="thread-card" id="thread-dfs">
+            <div class="thread-header">
+              <span class="thread-name">DFS Worker</span>
+              <span class="thread-state idle" id="dfs-state">IDLE</span>
+            </div>
+            <div class="thread-progress-bar"><div class="thread-progress" id="dfs-progress"></div></div>
+            <div class="thread-meta" id="dfs-meta">Waiting for task…</div>
+          </div>
+          <div class="thread-card" id="thread-sched">
+            <div class="thread-header">
+              <span class="thread-name">Scheduler Worker</span>
+              <span class="thread-state idle" id="sched-state">IDLE</span>
+            </div>
+            <div class="thread-progress-bar"><div class="thread-progress" id="sched-progress"></div></div>
+            <div class="thread-meta" id="sched-meta">Waiting for task…</div>
+          </div>
+          <div id="crew-threads"></div>
+        </div>
+
+        <div class="section-title" style="margin-top:1rem;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          CREW DISPATCH
+        </div>
+        <div id="crew-list">
+          <div class="empty-state">No crews dispatched yet.<br/>Run a multi-fault simulation.</div>
+        </div>
+
+        <div class="section-title" style="margin-top:1rem;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          SCHEDULE METRICS
+        </div>
+        <div id="metrics-table-container">
+          <div class="empty-state" id="metrics-empty">Metrics appear after simulation.</div>
+          <table id="metrics-table" class="hidden">
+            <thead>
+              <tr>
+                <th>Crew</th>
+                <th>AT</th>
+                <th>BT</th>
+                <th>TAT</th>
+                <th>WT</th>
+              </tr>
+            </thead>
+            <tbody id="metrics-body"></tbody>
+          </table>
+        </div>
+      </aside>
+    </main>
+
+    <!-- BOTTOM PANEL: LOG + GANTT -->
+    <footer id="bottom-panel">
+      <div id="gantt-section">
+        <div class="panel-title">OS GANTT CHART — ROUND ROBIN SCHEDULING</div>
+        <div id="gantt-chart-container">
+          <div id="gantt-timeline"></div>
+          <div id="gantt-rows"></div>
+          <div class="empty-state" id="gantt-empty">Gantt chart will appear during simulation…</div>
+        </div>
+      </div>
+      <div id="log-section">
+        <div class="panel-title" style="display:flex;justify-content:space-between;align-items:center;">
+          <span>ACTIVITY LOG</span>
+          <button class="icon-btn" id="btn-clear-log">CLR</button>
+        </div>
+        <div id="activity-log">
+          <div class="log-entry log-info"><span class="log-time">SYSTEM</span><span class="log-msg">Power Grid Fault Management System initialized. Ready.</span></div>
+        </div>
+      </div>
+    </footer>
+
+  </div>
+
+  <!-- LOADING OVERLAY -->
+  <div id="loading-overlay" class="hidden">
+    <div class="loader-content">
+      <div class="loader-spinner"></div>
+      <div class="loader-text">Computing…</div>
+    </div>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
